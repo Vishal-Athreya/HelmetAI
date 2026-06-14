@@ -564,6 +564,7 @@ async function initializeConfig() {
         const config = await response.json();
 
         BACKEND_URL = config.backendUrl;
+        state.backendUrl = BACKEND_URL;
 
         console.log("Backend URL loaded:", BACKEND_URL);
 
