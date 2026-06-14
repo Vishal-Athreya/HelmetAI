@@ -551,7 +551,30 @@ body.light-theme .loading-overlay{background:rgba(244,244,248,.92)}
   <script>
 /** Set your Render API URL before deploying (no trailing slash). */
 
-const BACKEND_URL = import.meta.env.VITE_API_URL;
+let BACKEND_URL = "Backend Url";
+
+async function initializeConfig() {
+    try {
+        const response = await fetch("/api/config");
+
+        if (!response.ok) {
+            throw new Error("Failed to load configuration");
+        }
+
+        const config = await response.json();
+
+        BACKEND_URL = config.backendUrl;
+
+        console.log("Backend URL loaded:", BACKEND_URL);
+
+    } catch (error) {
+        console.error("Configuration Error:", error);
+
+        alert(
+            "Unable to load application configuration."
+        );
+    }
+}
 
 const APP_CONFIG = {
   backendUrl: BACKEND_URL,
@@ -598,11 +621,20 @@ const themeToggle=$("themeToggle"),mobileMenuBtn=$("mobileMenuBtn"),mobileMenu=$
 
 let state={currentFile:null,currentObjectURL:null,resultBase64:null,isLoading:false,theme:"dark",backendUrl:APP_CONFIG.backendUrl};
 
-document.addEventListener("DOMContentLoaded",()=>{
-  lucide.createIcons();
-  initTheme(); initParticles(); bindEventListeners(); updateSliderLabel();
-});
+document.addEventListener("DOMContentLoaded", async () => {
 
+    await initializeConfig();
+
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    initTheme();
+    initParticles();
+    bindEventListeners();
+    updateSliderLabel();
+
+});
 // Theme
 function initTheme(){applyTheme(localStorage.getItem("helmetai_theme")||"dark")}
 function applyTheme(t){state.theme=t;document.body.classList.toggle("light-theme",t==="light");localStorage.setItem("helmetai_theme",t)}
