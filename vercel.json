@@ -1,18 +1,1 @@
-{
-  "functions": {
-    "api/*.js": {
-      "runtime": "@vercel/node"
-    }
-  },
-  "headers": [
-    {
-      "source": "/api/config",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        }
-      ]
-    }
-  ]
-}
+{}
