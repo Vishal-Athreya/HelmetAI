@@ -9,10 +9,10 @@ The application detects individuals wearing helmets and those not wearing helmet
 ## 🚀 Live Demo
 
 Frontend:
-[Add Vercel URL]
+https://helmet-ai-six.vercel.app
 
 Backend API:
-[Add Hugging Face URL]
+https://huggingface.co/spaces/VKA69/helmet-detection
 
 ---
 
@@ -81,6 +81,28 @@ Analytics Dashboard
 
 ---
 
+## Model Training
+
+1.Data:
+• Got images from Kaggle, cleaned and managed through Roboflow.
+• Split into 882 training images, 125 validation, 63 testing.
+• All images standardized to 640x640 pixels.
+• Two classes: 'With Helmet' and 'Without Helmet'.
+
+2.Model:
+• Used YOLOv8 Medium — a state-of-the-art single-stage object detector.
+• Anchor-free: predicts object centers directly, better at handling objects at different sizes/angles.
+• Used Transfer Learning from MS COCO weights — no need to train from scratch.
+
+3.Training:
+• Ran on Google Colab with a Tesla T4 GPU.
+• Trained for 50 epochs, completed in ~30 minutes.
+• Uses CIoU + DFL loss functions.
+
+<img width="750" height="157" alt="Screenshot 2026-06-15 195150" src="https://github.com/user-attachments/assets/59cec33c-5a9e-4739-a074-748f0a705174" />
+
+---
+
 ## API Endpoints
 
 ### Health Check
@@ -130,16 +152,28 @@ Response
 ## Screenshots
 
 ### Homepage
+<img width="1852" height="862" alt="Screenshot 2026-06-15 195332" src="https://github.com/user-attachments/assets/6e45bed0-f5d1-4a6a-8248-fef0c3be0da1" />
 
-(Add Screenshot)
+<img width="1842" height="885" alt="Screenshot 2026-06-15 195351" src="https://github.com/user-attachments/assets/1be126b4-c181-4bc2-8621-801b1f6a9ccf" />
+
+<img width="1835" height="683" alt="Screenshot 2026-06-15 195403" src="https://github.com/user-attachments/assets/747e9f63-43f4-4fcc-9c61-e108d78e127e" />
 
 ### Detection Result
 
-(Add Screenshot)
+<img width="1578" height="785" alt="Screenshot 2026-06-15 195454" src="https://github.com/user-attachments/assets/23ca7704-34ee-4d7e-9b13-87212f928d42" />
 
-### Analytics Dashboard
+<img width="806" height="651" alt="Screenshot 2026-06-15 195555" src="https://github.com/user-attachments/assets/d74c8c82-98ab-4845-95a3-05cee5544dc2" />
 
-(Add Screenshot)
+<img width="810" height="650" alt="Screenshot 2026-06-15 195704" src="https://github.com/user-attachments/assets/7bbdad6e-fbae-454c-919b-d1bab955b716" />
+
+<img width="827" height="685" alt="Screenshot 2026-06-15 200111" src="https://github.com/user-attachments/assets/e45995a4-65b9-45f8-a965-174c0f6fc0a2" />
+
+<img width="825" height="725" alt="Screenshot 2026-06-15 200534" src="https://github.com/user-attachments/assets/95609032-3e69-4559-9a0a-0d7f1653a9cc" />
+
+For Invalid Pictures 
+
+<img width="786" height="477" alt="Screenshot 2026-06-15 200223" src="https://github.com/user-attachments/assets/9386e4d7-b257-456a-8b63-6de1eeea7177" />
+
 
 ---
 
