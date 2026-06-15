@@ -530,7 +530,7 @@ body.light-theme .loading-overlay{background:rgba(244,244,248,.92)}
           <h4>Backend</h4>
           <a href="#">FastAPI</a>
           <a href="#">YOLOv8 (Ultralytics)</a>
-          <a href="https://render.com" target="_blank">Render Hosting</a>
+          <a href="https://huggingface.co/spaces" target="_blank">Hugging Face Spaces</a>
         </div>
         <div class="footer-col">
           <h4>Resources</h4>
@@ -549,31 +549,28 @@ body.light-theme .loading-overlay{background:rgba(244,244,248,.92)}
 
   <!-- ===== INLINE CONFIG ===== -->
   <script>
-/** Set your Render API URL before deploying (no trailing slash). */
+/** Hugging Face Space URL — set BACKEND_URL in Vercel project settings (no trailing slash). */
 
 let BACKEND_URL = "";
 
 async function initializeConfig() {
     try {
         const response = await fetch("/api/config");
-
-        if (!response.ok) {
-            throw new Error("Failed to load configuration");
-        }
+        if (!response.ok) throw new Error("Failed to load configuration");
 
         const config = await response.json();
+        const url = (config.backendUrl || "").replace(/\/+$/, "");
 
-        BACKEND_URL = config.backendUrl;
-        state.backendUrl = BACKEND_URL;
-
-        console.log("Backend URL loaded:", BACKEND_URL);
-
+        if (url && url.startsWith("http")) {
+            BACKEND_URL = url;
+            state.backendUrl = url;
+            APP_CONFIG.backendUrl = url;
+            console.log("Backend URL loaded:", url);
+        } else {
+            console.warn("BACKEND_URL not set — detection will use demo mode.");
+        }
     } catch (error) {
-        console.error("Configuration Error:", error);
-
-        alert(
-            "Unable to load application configuration."
-        );
+        console.error("Configuration error:", error);
     }
 }
 
@@ -589,18 +586,28 @@ const APP_CONFIG = {
     total_detections: 4,
     processing_time: 0.038,
     detections: [
-      { label:"helmet",    confidence:0.97, bbox:[112,48,210,145] },
-      { label:"helmet",    confidence:0.93, bbox:[280,60,370,155] },
-      { label:"helmet",    confidence:0.89, bbox:[420,30,510,120] },
-      { label:"no_helmet", confidence:0.85, bbox:[550,70,640,160] },
+      { label:"With Helmet",    confidence:0.97, bbox:[112,48,210,145] },
+      { label:"With Helmet",    confidence:0.93, bbox:[280,60,370,155] },
+      { label:"With Helmet",    confidence:0.89, bbox:[420,30,510,120] },
+      { label:"Without Helmet", confidence:0.85, bbox:[550,70,640,160] },
     ],
     image: null,
   },
   classLabels: {
-    "helmet":    { display:"Helmet",    safe:true  },
-    "no_helmet": { display:"No Helmet", safe:false },
-    "head":      { display:"No Helmet", safe:false },
-    "person":    { display:"Person",    safe:null  },
+    "With Helmet":     { display:"With Helmet",    safe:true  },
+    "with helmet":     { display:"With Helmet",    safe:true  },
+    "helmet":          { display:"With Helmet",    safe:true  },
+    "with_helmet":     { display:"With Helmet",    safe:true  },
+    "withhelmet":      { display:"With Helmet",    safe:true  },
+    "Without Helmet":  { display:"Without Helmet", safe:false },
+    "without helmet":  { display:"Without Helmet", safe:false },
+    "no_helmet":       { display:"Without Helmet", safe:false },
+    "no helmet":       { display:"Without Helmet", safe:false },
+    "nohelmet":        { display:"Without Helmet", safe:false },
+    "without_helmet":  { display:"Without Helmet", safe:false },
+    "withouthelmet":   { display:"Without Helmet", safe:false },
+    "head":            { display:"Without Helmet", safe:false },
+    "person":          { display:"Person",         safe:null  },
   },
   toastDuration: 4000,
 };
@@ -709,6 +716,39 @@ function updateSliderLabel(){
   confidenceSlider.style.background=`linear-gradient(to right,#6366f1 ${p}%,var(--border) ${p}%)`;
 }
 
+function normalizeLabel(label) {
+  return (label || "").toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function classifyHelmetLabel(label) {
+  const raw = (label || "unknown").trim();
+  const normalized = normalizeLabel(raw);
+  const lookup = APP_CONFIG.classLabels[raw] || APP_CONFIG.classLabels[normalized];
+  if (lookup && lookup.safe !== null) {
+    return { isHelmet: lookup.safe, display: lookup.display };
+  }
+  if (!normalized) return { isHelmet: false, display: "Unknown" };
+  if (normalized.includes("without") || normalized.startsWith("no ") || normalized === "no helmet" || normalized.includes("nohelmet")) {
+    return { isHelmet: false, display: "Without Helmet" };
+  }
+  if (normalized === "helmet" || normalized === "with helmet" || normalized === "withhelmet" || (normalized.includes("with") && normalized.includes("helmet"))) {
+    return { isHelmet: true, display: "With Helmet" };
+  }
+  if (normalized.includes("helmet")) {
+    return { isHelmet: true, display: "With Helmet" };
+  }
+  return { isHelmet: false, display: raw };
+}
+
+function summarizeDetections(dets) {
+  let helmet = 0, noHelmet = 0;
+  dets.forEach(det => {
+    if (classifyHelmetLabel(det.label).isHelmet) helmet++;
+    else noHelmet++;
+  });
+  return { helmet_count: helmet, no_helmet_count: noHelmet, total_detections: dets.length };
+}
+
 // Detection
 async function runDetection(){
   if(!state.currentFile){showToast("Please upload an image first.","warning");return;}
@@ -721,7 +761,7 @@ async function runDetection(){
     const conf=parseFloat(confidenceSlider.value),fd=new FormData();
     fd.append("file",state.currentFile);fd.append("conf",conf.toString());
     updateLoadingStep(1,"Uploading image to server…",30);
-    const res=await fetch(`${state.backendUrl}${APP_CONFIG.endpoints.predict}`,{method:"POST",body:fd,signal:AbortSignal.timeout(60000)});
+    const res=await fetch(`${state.backendUrl}${APP_CONFIG.endpoints.predict}`,{method:"POST",body:fd,signal:AbortSignal.timeout(120000)});
     updateLoadingStep(2,"Running YOLOv8 inference…",70);
     if(!res.ok){const t=await res.text().catch(()=>"");throw new Error(`Server returned ${res.status}: ${t}`);}
     const data=await res.json();
@@ -749,10 +789,11 @@ async function generateAnnotatedDemo(src,dets){
       const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
       const ctx=c.getContext("2d");ctx.drawImage(img,0,0);
       dets.forEach(det=>{
-        const isH=det.label==="helmet",color=isH?"#10b981":"#ef4444";
+        const { isHelmet, display } = classifyHelmetLabel(det.label);
+        const color = isHelmet ? "#10b981" : "#ef4444";
         const [x1,y1,x2,y2]=det.bbox;const w=x2-x1,h=y2-y1;
         ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.strokeRect(x1,y1,w,h);ctx.shadowBlur=0;
-        const lbl=`${det.label} ${Math.round(det.confidence*100)}%`;
+        const lbl=`${display} ${Math.round(det.confidence*100)}%`;
         ctx.font="bold 14px Arial";const tw=ctx.measureText(lbl).width+16;
         ctx.fillStyle=color;ctx.fillRect(x1,y1-28,tw,24);
         ctx.fillStyle="#fff";ctx.fillText(lbl,x1+8,y1-10);
@@ -783,7 +824,13 @@ function updateLoadingStep(s,txt,prog){
 
 // Render results
 function renderResults(data){
-  const h=data.helmet_count??0,n=data.no_helmet_count??0,tot=data.total_detections??(h+n),dets=data.detections??[];
+  const dets=data.detections??[];
+  const summary=dets.length>0?summarizeDetections(dets):{
+    helmet_count:data.helmet_count??0,
+    no_helmet_count:data.no_helmet_count??0,
+    total_detections:data.total_detections??0,
+  };
+  const h=summary.helmet_count,n=summary.no_helmet_count,tot=summary.total_detections||(h+n);
   animateCounter(helmetCount,0,h,600);animateCounter(noHelmetCount,0,n,600);animateCounter(totalCount,0,tot,600);
   const rate=tot>0?Math.round((h/tot)*100):0;complianceRate.textContent=tot>0?`${rate}%`:"—";
   if(data.image){const src=data.image.startsWith("data:")?data.image:`data:image/jpeg;base64,${data.image}`;resultImage.src=src;state.resultBase64=src;resultPanel.style.display="block";}
@@ -806,15 +853,15 @@ function showSafetyAlert(h,n,tot,rate){
 function renderDetectionsTable(dets){
   tableBody.innerHTML="";
   dets.forEach((det,i)=>{
-    const lbl=det.label||"unknown",conf=parseFloat(det.confidence||0),confPct=Math.round(conf*100);
-    const bbox=det.bbox||[0,0,0,0],isH=lbl.toLowerCase().includes("helmet")&&!lbl.toLowerCase().includes("no");
-    const info=APP_CONFIG.classLabels[lbl]||{display:lbl,safe:null};
+    const conf=parseFloat(det.confidence||0),confPct=Math.round(conf*100);
+    const bbox=det.bbox||[0,0,0,0];
+    const { isHelmet, display } = classifyHelmetLabel(det.label);
     const row=document.createElement("tr");
     row.innerHTML=`<td style="color:var(--text-secondary);font-weight:600;">${i+1}</td>
-    <td><span class="label-badge ${isH?"label-helmet":"label-no-helmet"}">${isH?"✓":"✗"} ${info.display}</span></td>
-    <td><div class="conf-bar"><div class="conf-track"><div class="conf-fill" style="width:${confPct}%;background:${isH?"var(--accent-green)":"var(--accent-red)"};"></div></div><span class="conf-text" style="color:${isH?"var(--accent-green)":"var(--accent-red)"};">${confPct}%</span></div></td>
+    <td><span class="label-badge ${isHelmet?"label-helmet":"label-no-helmet"}">${isHelmet?"✓":"✗"} ${display}</span></td>
+    <td><div class="conf-bar"><div class="conf-track"><div class="conf-fill" style="width:${confPct}%;background:${isHelmet?"var(--accent-green)":"var(--accent-red)"};"></div></div><span class="conf-text" style="color:${isHelmet?"var(--accent-green)":"var(--accent-red)"};">${confPct}%</span></div></td>
     <td style="font-family:monospace;font-size:12px;color:var(--text-secondary);">[${bbox.map(v=>Math.round(v)).join(", ")}]</td>
-    <td><span class="stat-card-badge ${isH?"green-badge":"red-badge"}">${isH?"Safe":"Unsafe"}</span></td>`;
+    <td><span class="stat-card-badge ${isHelmet?"green-badge":"red-badge"}">${isHelmet?"Safe":"Unsafe"}</span></td>`;
     tableBody.appendChild(row);
   });
 }
@@ -833,8 +880,9 @@ function downloadResult(){
 
 function formatErrorMessage(e){
   const m=e.message||"";
-  if(m.includes("Failed to fetch")||m.includes("NetworkError"))return "Cannot reach the backend. Check URL and CORS.";
-  if(m.includes("timeout")||m.includes("AbortError"))return "Request timed out. Try a smaller image.";
+  if(m.includes("Failed to fetch")||m.includes("NetworkError"))return "Cannot reach the backend. If using Hugging Face, wait for the Space to wake up and check BACKEND_URL in Vercel.";
+  if(m.includes("timeout")||m.includes("AbortError"))return "Request timed out. Hugging Face Spaces can take up to 2 minutes on first request — try again.";
+  if(m.includes("503")||m.includes("502"))return "Backend is starting up (common on Hugging Face). Wait a moment and retry.";
   if(m.includes("413"))return "Image too large for the server.";
   if(m.includes("422"))return "Invalid image format. Use JPG, PNG, or WEBP.";
   if(m.includes("500"))return "Internal server error. Check backend logs.";

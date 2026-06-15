@@ -76,8 +76,8 @@ Analytics Dashboard
 
 | Class | Description |
 |---------|------------|
-| Helmet | Person wearing helmet |
-| No Helmet | Person not wearing helmet |
+| With Helmet | Person wearing a helmet |
+| Without Helmet | Person not wearing a helmet |
 
 ---
 
@@ -143,33 +143,47 @@ Response
 
 ---
 
-## Installation
+## Deploy (GitHub + Vercel)
 
-### Backend
+This repo is **frontend only**. The YOLO API runs separately on [Hugging Face Spaces](https://huggingface.co/spaces).
 
-```bash
-git clone https://github.com/yourusername/HelmetAI-YOLOv8.git
+### 1. Push to GitHub
 
-cd backend
-
-pip install -r requirements.txt
-
-uvicorn app:app --reload
-```
-
-### Frontend
-
-Open
+Upload or push these files to your repo root:
 
 ```text
 index.html
+api/config.js
+vercel.json
+README.md
+LICENSE
 ```
 
-or
+### 2. Connect Vercel
+
+1. Import your GitHub repo on [vercel.com](https://vercel.com)
+2. Leave **Root Directory** empty (repo root is the frontend)
+3. Framework preset: **Other**
+
+### 3. Set environment variable
+
+In Vercel → **Settings → Environment Variables**:
+
+| Name | Value |
+|------|--------|
+| `BACKEND_URL` | Your Hugging Face Space URL (no trailing slash) |
+
+Example: `https://your-username-your-space.hf.space`
+
+Redeploy after saving.
+
+### Local preview
 
 ```bash
 python -m http.server 5500
 ```
+
+Open `http://localhost:5500`. Detection uses demo mode locally unless you mock `/api/config`.
 
 ---
 
